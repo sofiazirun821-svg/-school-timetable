@@ -1,3 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a35">
+<title>Мій розклад уроків</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ background:#080e20;color:white;
+ font-family:-apple-system,Arial,sans-serif;
+}
+.card{
+ max-width:600px;margin:auto;padding:23px;
+ border-radius:28px;
+ background:linear-gradient(145deg,#203c63,#101a35);
+ box-shadow:0 15px 40px #0006;
+}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{background:#62e4d4;color:#10243a;padding:8px 13px;border-radius:12px;font-weight:bold}
+h1{font-size:32px;margin:25px 0 5px}
+.muted{color:#b6c7df}
+.timer{color:#75f0df;font-size:17px;margin-top:18px}
+.next{margin-top:16px;padding:15px;background:#ffffff12;border-radius:17px}
+h2{font-size:20px;margin-top:28px}
+.lesson{
+ display:flex;justify-content:space-between;gap:8px;
+ padding:14px 9px;border-bottom:1px solid #ffffff20;
+ border-radius:9px;
+}
+.lesson.active{background:#286d72;color:#9affef;font-weight:bold}
+.lesson small{color:#b6c7df}
+.days{display:flex;gap:7px;flex-wrap:wrap;margin-top:22px}
+.days button{
+ border:0;border-radius:10px;padding:10px;
+ background:#ffffff18;color:white;font-size:13px;
+}
+.days button.selected{background:#62e4d4;color:#10243a;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="card">
+ <div class="top">
+  <span class="tag">МОЄ РОЗКЛАД ✨</span>
+  <span id="date" class="muted"></span>
+ </div>
+
+ <div class="days" id="days"></div>
+
+ <h1 id="subject">Привіт! 👋</h1>
+ <div id="status" class="muted">Твої уроки на сьогодні</div>
+ <div id="timer" class="timer"></div>
+ <div id="next" class="next">Гарного навчального дня! 💗</div>
+
+ <h2>📚 Усі уроки</h2>
+ <div id="lessons"></div>
+</div>
+
+<script>
+const schedule=[
+["Алгебра","Українська мова","Алгебра","Біологія","Інформатика","Українська література","Англійська мова"],
+["Географія","Здоров'я, безпека та добробут","Фізика","Хімія","Геометрія","Англійська мова","Технології"],
+["Англійська мова","Фізика","Хімія","Історія","Алгебра","Зарубіжна література","Фізична культура"],
+["Біологія","Інформатика","Історія","Алгебра","Українська мова","Українська література","Фізична культура"],
+["Геометрія","Мистецтво","Історія","Географія","Українська мова","Фізична культура"]
+];
+
 const times=[
 ["08:00","08:45"],
 ["08:55","09:40"],
@@ -7,3 +77,79 @@ const times=[
 ["13:25","14:10"],
 ["14:20","15:05"]
 ];
+
+const dayNames=["Понеділок","Вівторок","Середа","Четвер","П'ятниця"];
+let selectedDay=new Date().getDay()-1;
+
+const $=id=>document.getElementById(id);
+const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+
+function showDay(day){
+ selectedDay=day;
+ $("days").innerHTML=dayNames.map((name,i)=>
+ `<button class="${i===day?'selected':''}" onclick="showDay(${i})">${name}</button>`
+ ).join("");
+ update();
+}
+
+function update(){
+ const now=new Date();
+ $("date").textContent=now.toLocaleDateString("uk-UA",{day:"numeric",month:"long"});
+ const day=selectedDay;
+
+ if(day<0||day>4){
+  $("subject").textContent="Вихідний! 🎉";
+  $("status").textContent="Час відпочивати";
+  $("timer").textContent="";
+  $("next").textContent="Гарних вихідних! 💗";
+  $("lessons").innerHTML="";
+  return;
+ }
+
+ const list=schedule[day];
+ const currentTime=now.getHours()*60+now.getMinutes();
+ let current=-1,next=-1;
+
+ if(day===now.getDay()-1){
+  times.forEach((t,i)=>{
+   if(currentTime>=minutes(t[0])&&currentTime<minutes(t[1]))current=i;
+   if(currentTime<minutes(t[0])&&next===-1)next=i;
+  });
+ }else{
+  next=0;
+ }
+
+ $("lessons").innerHTML=list.map((name,i)=>`
+ <div class="lesson ${i===current&&day===now.getDay()-1?'active':''}">
+ <span>${i+1}. ${name}</span>
+ <small>${times[i][0]}–${times[i][1]}</small>
+ </div>`).join("");
+
+ if(day!==now.getDay()-1){
+  $("subject").textContent=dayNames[day];
+  $("status").textContent="Розклад на цей день";
+  $("timer").textContent="";
+  $("next").textContent="Усього уроків: "+list.length;
+ }else if(current>=0){
+  $("subject").textContent=list[current];
+  $("status").textContent="УРОК "+(current+1)+" · ЗАРАЗ";
+  $("timer").textContent="До кінця уроку: "+(minutes(times[current][1])-currentTime)+" хв.";
+  $("next").textContent=next>=0?"Далі: "+list[current+1]:"Останній урок! 🎉";
+ }else if(next>=0){
+  $("subject").textContent="Перерва ☕";
+  $("status").textContent="Наступний урок";
+  $("timer").textContent="До початку: "+(minutes(times[next][0])-currentTime)+" хв.";
+  $("next").textContent="Далі: "+list[next];
+ }else{
+  $("subject").textContent="Уроки закінчилися! 🎉";
+  $("status").textContent="Ти молодець!";
+  $("timer").textContent="";
+  $("next").textContent="Час відпочивати 💗";
+ }
+}
+
+showDay(selectedDay);
+setInterval(update,10000);
+</script>
+</body>
+</html>
